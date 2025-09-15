@@ -1,0 +1,207 @@
+Create a complete commercial-grade project called "Uzbek AI Guide" — a freemium SaaS platform for learning AI, programming, and digital skills in Uzbek language. The platform has three parts:
+
+1. A Telegram Bot (Python) with FREE and PRO features.
+2. A FastAPI Backend (Python) with user authentication, subscription management, and payment integration.
+3. A React.js Web Dashboard with PWA, analytics, and certificate generation.
+
+This project MUST be ready to deploy on Render.com and monetized through subscriptions (Stripe-like system using local Uzbek payment methods).
+
+---
+
+### 🌐 PART 1: TELEGRAM BOT (Python)
+
+- Use python-telegram-bot v20+
+- User types /start → bot asks: “Siz bepul versiyani sinab ko‘rmoqchimisiz? Yoki PRO versiyaga o‘ting?”
+- Two user roles:
+  - free_user: limited to 3 AI queries/day, 5 lessons, 1 test/day
+  - pro_user: unlimited access
+- Add new commands:
+  - `/upgrade` → Send link to payment page (web)
+  - `/my-plan` → Show current plan: “Bepul (1/3 AI so‘rov)” or “PRO (Cheksiz)”
+- When free_user exceeds limit → “Siz chegarangizni o‘tib ketdingiz. PRO obunaga o‘ting: https://uzbek-aiguide.onrender.com/upgrade”
+- Save user role in database: `plan_type` (free/pro), `subscription_end_date`
+
+---
+
+### ⚙️ PART 2: FASTAPI BACKEND (Python) — CRITICAL FOR MONETIZATION
+
+- Use FastAPI + Uvicorn + SQLite (for MVP)
+- Add these tables:
+  - users (id, telegram_id, username, plan_type, subscription_end, created_at)
+  - lessons (id, title, category, content, is_pro_only)
+  - payments (id, user_id, amount, method, status, transaction_id, paid_at)
+- Endpoints:
+  - POST /api/auth/register → register user by telegram_id
+  - GET /api/user/{id} → return user profile + plan
+  - POST /api/upgrade → mark user as PRO (set plan_type=pro, subscription_end=+30 days)
+  - POST /api/payment/webhook → Handle payment confirmation (fake for now)
+- Use environment variables: `TELEGRAM_TOKEN`, `HF_TOKEN`, `SECRET_KEY`
+- For payments:  
+  - Use **Click**, **Payme**, or **UZCARD** via fake gateway (for MVP)  
+  - In production, integrate with:  
+    - [Paynet](https://paynet.uz/) (official Uzbek payment API)  
+    - Or use Stripe via third-party proxy (e.g., [Paddle](https://paddle.com)) if international needed
+- Add middleware:  
+  - If user is free and tries to access /lesson/6 → return “Upgrade to PRO” message
+
+---
+
+### 🖥️ PART 3: WEB DASHBOARD (React.js) — THE SALES ENGINE
+
+- Use Vite + React + Tailwind CSS + shadcn/ui (optional)
+- Pages:
+  - `/` → Hero: “O‘zingizni O‘zbek tilida dasturlashga o‘rgating!” + 2 buttons: “Bepul boshlash”, “PRO obuna”
+  - `/upgrade` → Payment page:
+    - Plan cards: “Bepul” vs “PRO — 5 000 so‘m/oy”
+    - Buttons: “Click bilan to‘lash”, “Payme bilan to‘lash”, “UZCARD”
+    - Fake payment simulation: On click → show “To‘lov muvaffaqiyatli! Siz PRO foydalanuvchisiz!”
+  - `/dashboard` → Profile + progress bar + unlockable content
+  - `/certificate` → Generate PDF with:
+    - Name, course, date
+    - QR code (link to verify certificate online)
+    - “O‘zbek AI Guide rasmiy sertifikati” stamp
+    - “PRO foydalanuvchisi” belgisi
+- Connect to API at: https://uzbek-aiguide-api.onrender.com/api
+- Add dark mode + notifications
+- Make it PWA (works offline)
+
+---
+
+### 📁 PROJECT STRUCTURE (Render.com compatible)
+
+```
+uzbek-ai-guide/
+├── bot/                     # Telegram bot
+│   ├── main.py
+│   ├── database.py
+│   ├── hf_api.py
+│   ├── requirements.txt
+│   └── .env.example
+├── api/                     # FastAPI backend (with auth + payments)
+│   ├── main.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── database.py
+│   ├── crud.py
+│   ├── dependencies.py
+│   ├── requirements.txt
+│   └── .env.example
+├── web/                     # React frontend (sales funnel)
+│   ├── public/
+│   │   ├── manifest.json
+│   │   └── favicon.ico
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── UpgradeCard.jsx
+│   │   │   ├── PaymentButton.jsx
+│   │   │   └── CertificateGenerator.jsx
+│   │   ├── pages/
+│   │   │   ├── Home.jsx
+│   │   │   ├── Upgrade.jsx
+│   │   │   ├── Dashboard.jsx
+│   │   │   └── Certificate.jsx
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── tailwind.config.js
+│   ├── package.json
+│   ├── vite.config.js
+│   └── .env.example
+├── data/
+│   └── user_progress.db     # SQLite DB (with plan_type column)
+├── README.md                # FULL deployment + monetization guide
+└── .gitignore
+```
+
+---
+
+### 📄 README.md — MUST INCLUDE THIS SECTION (FOR RENDER.COM + BUSINESS)
+
+```markdown
+# Uzbek AI Guide — Commercial SaaS Platform (Freemium Model)
+
+## 💰 Monetization Strategy
+
+### 1. Premium Subscription
+- Price: 5,000 UZS/month (~$0.40)
+- Payment methods (MVP):
+  - Click (via fake button — real integration later)
+  - Payme (same)
+  - UZCARD (same)
+- How it works:
+  - User clicks “PRO obuna” → redirected to /upgrade
+  - After clicking “To‘lash”, backend sets `plan_type=pro` and `subscription_end=now()+30days`
+  - No real payment processing yet (for MVP). Later: integrate with Paynet API
+
+### 2. Certificate Sales
+- Users can download certificate for free — but “PRO” badge only for subscribers
+- Future: Charge 2,000 UZS for official certified PDF with QR verification
+
+### 3. Corporate Partnerships
+- Offer companies: “Sizning ishchilaringizga bepul AI darslarini beramiz — siz esa bizga reklama qiling.”
+- Example: “Uzbek AI Guide — Softland jamoasi uchun tayyorlangan”
+
+### 4. Email Marketing
+- Collect emails during upgrade → send weekly tips → promote courses, events, grants
+
+---
+
+## 🚀 How to Deploy on Render.com
+
+### Step 1: Push to GitHub
+
+### Step 2: Create Services
+
+#### ▶️ Telegram Bot
+- Type: Web Service
+- Build Command: (empty)
+- Start Command: `cd bot && python main.py`
+- Env Vars: TELEGRAM_TOKEN, HF_TOKEN
+
+#### ▶️ FastAPI Backend
+- Type: Web Service
+- Build Command: (empty)
+- Start Command: `cd api && uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Env Vars: TELEGRAM_TOKEN, HF_TOKEN, SECRET_KEY=your_secret_here
+
+#### ▶️ Web Frontend
+- Type: Static Site
+- Build Command: `npm install && npm run build`
+- Publish Directory: `web/dist`
+
+### Step 3: Set Environment Variables
+- `TELEGRAM_TOKEN`: from BotFather
+- `HF_TOKEN`: from Hugging Face
+- `SECRET_KEY`: generate with `openssl rand -base64 32`
+
+### Step 4: Test Upgrade Flow
+1. Open Telegram → /start → “PRO obuna” tugmasini bosing
+2. Go to https://uzbek-aiguide.onrender.com/upgrade
+3. Click “Click bilan to‘lash” → you’ll see success message
+4. Back in Telegram → /my-plan → should say “PRO”
+
+---
+
+## 💡 Business Growth Plan (Next 12 Months)
+
+| Month | Goal |
+|-------|------|
+| 1–2 | 1,000 free users |
+| 3 | Launch PRO upgrade → target 5% conversion (50 users) |
+| 4 | Partner with 1 IT company → offer free access to their interns |
+| 5 | Launch certificate sales → 100 certificates sold |
+| 6 | Integrate Paynet API for real payments |
+| 8 | Launch YouTube channel with video lessons (monetize ads) |
+| 10 | Apply for “Digital Uzbekistan 2030” education grant (up to 50M UZS) |
+| 12 | Reach 1,000 PRO users → 5M UZS/month revenue → $40K/year |
+
+---
+
+## 🛠️ Tech Stack
+- Python + FastAPI + SQLite
+- React + Vite + Tailwind
+- Hugging Face Inference API (free tier)
+- Render.com (free tier)
+- No external payment APIs yet (MVP)
+
+> 💬 This is not just an app — this is the **first AI education business in Uzbek language**. You are building the future.
+```
